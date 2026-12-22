@@ -41,7 +41,8 @@ from app.models.security_alert import (
     ManagedAlert,
 )
 from app.models.security_event import AuthenticationResult, SecurityEvent
-from app.parsers import LinuxAuthLogParser
+from app.parsers import AuthLogParser, LinuxAuthLogParser
+from app.parsers.auth_log import AuthLogFormatError, AuthLogRowLimitError
 from app.schemas import (
     AlertHistoryResponse,
     AlertStatusResponse,
@@ -81,7 +82,7 @@ AdminDependency = Annotated[AuthenticatedUser, Depends(require_admin)]
 CsrfDependency = Annotated[None, Depends(require_csrf)]
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 MAX_LOG_LINES = 50_000
-ALLOWED_LOG_EXTENSIONS = {".log", ".txt"}
+ALLOWED_LOG_EXTENSIONS = {".log", ".txt", ".csv", ".json"}
 EXPLANATION_MODEL = "gpt-4o-mini"
 
 
@@ -97,7 +98,7 @@ async def import_log(
     settings: SettingsDependency,
     admin: AdminDependency,
     csrf: CsrfDependency,
-    file: Annotated[UploadFile, File(description="UTF-8 Linux authentication log")],
+    file: Annotated[UploadFile, File(description="UTF-8 Linux authentication log, CSV, or JSON")],
     year: Annotated[int | None, Query(ge=1970, le=9999)] = None,
 ) -> ImportSummary:
     started_at = time.perf_counter()
@@ -105,7 +106,7 @@ async def import_log(
     if extension not in ALLOWED_LOG_EXTENSIONS:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Log file must use a .log or .txt extension.",
+            detail="Log file must use a .log, .txt, .csv, or .json extension.",
         )
 
     contents = await file.read(settings.max_upload_bytes + 1)
@@ -116,22 +117,39 @@ async def import_log(
         )
 
     try:
-        lines = contents.decode("utf-8").splitlines()
+        text = contents.decode("utf-8-sig")
     except UnicodeDecodeError as error:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Log file must use UTF-8 encoding.",
         ) from error
 
-    if len(lines) > settings.max_log_lines:
-        raise HTTPException(
-            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
-            detail=(
-                f"Log file must not exceed {settings.max_log_lines:,} lines."
-            ),
-        )
-
-    events = LinuxAuthLogParser(year=year).parse_lines(lines)
+    rows_rejected = 0
+    row_errors = []
+    if extension in {".csv", ".json"}:
+        parser = AuthLogParser(max_rows=settings.max_log_lines)
+        try:
+            parsed = parser.parse_csv(text) if extension == ".csv" else parser.parse_json(text)
+        except AuthLogFormatError as error:
+            raise HTTPException(status_code=400, detail=str(error)) from error
+        except AuthLogRowLimitError as error:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Log file must not exceed {settings.max_log_lines:,} rows.",
+            ) from error
+        events = parsed.events
+        lines_received = parsed.rows_received
+        rows_rejected = parsed.rows_rejected
+        row_errors = parsed.row_errors
+    else:
+        lines = text.splitlines()
+        if len(lines) > settings.max_log_lines:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail=f"Log file must not exceed {settings.max_log_lines:,} lines.",
+            )
+        events = LinuxAuthLogParser(year=year).parse_lines(lines)
+        lines_received = len(lines)
     alerts = [
         *BruteForceDetector(
             failure_threshold=settings.brute_force_threshold,
@@ -159,7 +177,9 @@ async def import_log(
     new_alerts = repository.save_new_alerts(alerts)
     summary = ImportSummary(
         filename=file.filename or "uploaded.log",
-        lines_received=len(lines),
+        lines_received=lines_received,
+        rows_rejected=rows_rejected,
+        row_errors=row_errors,
         events_parsed=len(events),
         events_saved=events_saved,
         alerts_generated=len(alerts),

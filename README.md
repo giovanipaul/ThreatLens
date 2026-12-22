@@ -301,6 +301,24 @@ The **Account** page lets users change their own password and lets administrator
 create, enable, disable, and assign roles to accounts or revoke their sessions.
 Administrator audit data is available from `GET /api/admin/audit`.
 
+### Importing auth logs
+
+The admin import endpoint `/api/logs/import` accepts UTF-8 `.log`, `.txt`,
+`.csv`, and `.json` files. CSV requires a header; JSON accepts an array of
+objects or an object containing an `events` array. Structured records require
+`timestamp`, `username`, `source_ip`, and `result`. Names are case-insensitive;
+`time`, `user`, `src_ip` or `ip`, and `status` or `outcome` are respective
+aliases. Results accept success, accepted, or ok; and failure, failed, or denied
+(case-insensitive). Timestamps use ISO 8601; naive timestamps are assumed UTC.
+
+Optional fields default to `hostname=imported`, `service=auth-import`,
+`source_port=22`, `protocol=password`, and `invalid_user=false`. Mapped text
+fields are limited to 256 characters. Invalid rows are skipped; the response
+reports the total rejected and up to 20 errors, numbered from 1 among data
+rows (the CSV header is excluded). `lines_received` counts data rows for CSV
+and JSON. The configured upload byte limit and `max_log_lines` row limit apply.
+See `sample_data/` for synthetic CSV and JSON examples and expected alerts.
+
 ## Observability
 
 ThreatLens emits application logs as newline-delimited JSON. Each request gets
@@ -400,3 +418,4 @@ See [Security Notes](docs/SECURITY.md) for trust boundaries and safe-use guidanc
 - Add alert assignment and investigation ownership
 - Add charts for trends and source-IP activity
 - Add shared rate limiting and centralized metrics for multi-worker deployments
+
