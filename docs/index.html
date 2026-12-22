@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Read-only ThreatLens sample preview">
+    <title>Sample preview | ThreatLens</title>
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("threatlens-theme") || "light"; } catch (_) { document.documentElement.dataset.theme = "light"; }</script>
+    <script src="assets/theme.js" defer></script>
+    <link rel="stylesheet" href="assets/styles.css">
+    <script src="assets/demo.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span><span><strong>ThreatLens</strong></span></a>
+    <a class="account-link" href="https://threatlens-5c5k.onrender.com/login">Administrator sign in</a>
+    <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false">Theme</button>
+</header>
+<main>
+    <section class="hero">
+        <div>
+            <p class="eyebrow">Read-only sample preview</p>
+            <h1>6 failed logins. One brute-force alert.</h1>
+            <p class="upload-help">This is the static sample. <a href="https://threatlens-5c5k.onrender.com/login">The full app on Render</a> supports login and log imports.</p>
+            <p class="hero-copy">Explore fixed example data from the included sample log. This read-only preview is isolated from the live database and cannot import logs, modify alerts, access accounts, or call AI.</p>
+        </div>
+    </section>
+    <section class="metrics" aria-label="Sample security overview">
+        <article class="metric-card"><span>Total events</span><strong>8</strong><small>Sample records</small></article>
+        <article class="metric-card danger"><span>Failed logins</span><strong>6</strong><small>Authentication failures</small></article>
+        <article class="metric-card success"><span>Successful logins</span><strong>2</strong><small>Accepted sessions</small></article>
+        <article class="metric-card warning"><span>Sample alerts</span><strong>1</strong><small>Rule-generated finding</small></article>
+    </section>
+    <section class="data-section">
+        <div class="section-heading"><div><p class="eyebrow">Prioritized findings</p><h2>Detection alert</h2></div></div>
+        <article class="finding"><div class="finding-row"><span class="finding-number">01</span><div><h3>Possible SSH brute-force attack</h3><p class="finding-meta">203.0.113.10 · admin, deploy, root</p><div class="chips"><span class="chip severity">Medium</span><span class="chip">rule: brute_force</span></div><p>Five failed attempts within five minutes.</p></div><div class="finding-count">5 <small>attempts</small></div></div></article>
+    </section>
+    <section class="data-section">
+        <div class="section-heading"><div><p class="eyebrow">Normalized telemetry</p><h2>Sample authentication events</h2></div>
+            <label>Result <select id="demo-result"><option value="all">All results</option><option value="failure">Failure</option><option value="success">Success</option></select></label>
+        </div>
+        <p class="upload-help" id="demo-table-hint">On smaller screens, scroll horizontally to see all columns.</p>
+        <div class="table-shell" role="region" aria-label="Sample events table" aria-describedby="demo-table-hint" tabindex="0"><table><thead><tr><th scope="col">Result</th><th scope="col">Username</th><th scope="col">Source IP</th><th scope="col">Method</th></tr></thead><tbody>
+            <tr data-result="success"><td>Success</td><td>deploy</td><td>2001:db8::8</td><td>publickey</td></tr>
+            <tr data-result="failure"><td>Failure</td><td>root</td><td>203.0.113.10</td><td>password</td></tr>
+            <tr data-result="failure"><td>Failure</td><td>deploy</td><td>203.0.113.10</td><td>password</td></tr>
+            <tr data-result="success"><td>Success</td><td>analyst</td><td>192.0.2.5</td><td>password</td></tr>
+            <tr data-result="failure"><td>Failure</td><td>admin</td><td>203.0.113.10</td><td>password</td></tr>
+            <tr data-result="failure"><td>Failure</td><td>root</td><td>203.0.113.10</td><td>password</td></tr>
+            <tr data-result="failure"><td>Failure</td><td>admin2</td><td>198.51.100.24</td><td>password</td></tr>
+            <tr data-result="failure"><td>Failure</td><td>root</td><td>203.0.113.10</td><td>password</td></tr>
+        </tbody></table></div>
+    </section>
+</main>
+</body>
+</html>
