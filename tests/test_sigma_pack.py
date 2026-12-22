@@ -82,7 +82,10 @@ def test_pack_structure_and_references() -> None:
 
 
 def test_pysigma_pack_validation() -> None:
-    pytest.importorskip("sigma", reason="pySigma not installed; optional Sigma pack validation")
+    # Probe the submodule, not "sigma": this repo's sigma/ rules directory is
+    # itself importable as a namespace package, so importorskip("sigma")
+    # succeeds in CI (no pySigma) and the imports below then fail.
+    pytest.importorskip("sigma.collection", reason="pySigma not installed; optional Sigma pack validation")
     from sigma.collection import SigmaCollection
     from sigma.correlations import SigmaCorrelationRule
     from sigma.plugins import InstalledSigmaPlugins
