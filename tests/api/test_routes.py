@@ -118,6 +118,8 @@ def test_imports_log_and_generates_alert(client: TestClient) -> None:
         "events_saved": 5,
         "alerts_generated": 1,
         "alerts_saved": 1,
+        "rows_rejected": 0,
+        "row_errors": [],
     }
 
 
@@ -210,7 +212,7 @@ def test_rejects_non_utf8_upload(client: TestClient) -> None:
     assert response.json()["detail"] == "Log file must use UTF-8 encoding."
 
 
-@pytest.mark.parametrize("filename", ["auth.csv", "auth", "auth.log.exe"])
+@pytest.mark.parametrize("filename", ["auth.xml", "auth", "auth.log.exe"])
 def test_rejects_unsupported_file_extension(
     client: TestClient,
     filename: str,
@@ -222,7 +224,7 @@ def test_rejects_unsupported_file_extension(
 
     assert response.status_code == 400
     assert response.json()["detail"] == (
-        "Log file must use a .log or .txt extension."
+        "Log file must use a .log, .txt, .csv, or .json extension."
     )
 
 
@@ -483,3 +485,36 @@ def test_import_succeeds_when_webhook_delivery_fails(
 
     assert response.status_code == 201
     assert response.json()["alerts_saved"] == 1
+
+
+def test_imports_sample_csv_and_detects_both_alerts(client: TestClient) -> None:
+    data = Path('sample_data/auth_log_sample.csv').read_bytes()
+    response = client.post('/api/logs/import', files={'file': ('sample.csv', data)})
+    assert response.status_code == 201
+    assert response.json()['lines_received'] == 5
+    assert response.json()['events_saved'] == 5
+    assert response.json()['rows_rejected'] == 0
+    assert {alert['alert_type'] for alert in client.get('/api/alerts').json()} == {
+        'brute_force', 'password_spraying'
+    }
+
+
+@pytest.mark.parametrize(('filename', 'data'), [
+    ('bad.csv', 'username,result\nalice,success'),
+    ('bad.json', '{'),
+    ('bad.json', '{}'),
+])
+def test_structured_import_rejects_bad_files(client, filename, data):
+    response = client.post('/api/logs/import', files={'file': (filename, data)})
+    assert response.status_code == 400
+
+
+def test_structured_import_skips_invalid_rows(client):
+    data = ('timestamp,username,source_ip,result\n'
+            '2026-01-01T00:00:00Z,alice,203.0.113.1,success\n'
+            'bad,bob,203.0.113.2,failure\n')
+    response = client.post('/api/logs/import', files={'file': ('auth.csv', data)})
+    assert response.status_code == 201
+    assert response.json()['events_saved'] == 1
+    assert response.json()['rows_rejected'] == 1
+    assert response.json()['row_errors'] == [{'row': 2, 'error': 'invalid timestamp'}]

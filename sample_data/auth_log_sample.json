@@ -1,0 +1,39 @@
+{
+  "events": [
+    {
+      "timestamp": "2026-01-01T12:00:00Z",
+      "username": "alice",
+      "source_ip": "203.0.113.10",
+      "result": "failure",
+      "hostname": "synthetic.example.test"
+    },
+    {
+      "timestamp": "2026-01-01T12:01:00Z",
+      "username": "bob",
+      "source_ip": "203.0.113.10",
+      "result": "failure",
+      "hostname": "synthetic.example.test"
+    },
+    {
+      "timestamp": "2026-01-01T12:02:00Z",
+      "username": "carol",
+      "source_ip": "203.0.113.10",
+      "result": "failure",
+      "hostname": "synthetic.example.test"
+    },
+    {
+      "timestamp": "2026-01-01T12:03:00Z",
+      "username": "dave",
+      "source_ip": "203.0.113.10",
+      "result": "failure",
+      "hostname": "synthetic.example.test"
+    },
+    {
+      "timestamp": "2026-01-01T12:04:00Z",
+      "username": "eve",
+      "source_ip": "203.0.113.10",
+      "result": "failure",
+      "hostname": "synthetic.example.test"
+    }
+  ]
+}
