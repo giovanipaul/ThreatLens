@@ -5,16 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="ThreatLens security event monitoring dashboard">
     <title>ThreatLens | Security Event Dashboard</title>
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("threatlens-theme") || "light"; } catch (_) { document.documentElement.dataset.theme = "light"; }</script>
+    <script src="{{ url_for('static', path='/theme.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
     <script src="{{ url_for('static', path='/dashboard.js') }}" defer></script>
 </head>
 <body data-role="{{ user.role.value }}">
 <header class="site-header">
     <a class="brand" href="/" aria-label="ThreatLens dashboard">
-        <span class="brand-mark" aria-hidden="true">TL</span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <span>
             <strong>ThreatLens</strong>
-            <small>Security event intelligence</small>
         </span>
     </a>
     <div class="account-controls">
@@ -29,17 +30,15 @@
         <span class="status-dot" aria-hidden="true"></span>
         Detection engine online
     </div>
+    <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false">Theme</button>
 </header>
 
 <main>
     <section class="hero">
         <div>
             <p class="eyebrow">Authentication monitoring</p>
-            <h1>Investigate login activity before it becomes an incident.</h1>
-            <p class="hero-copy">
-                Import Linux authentication logs, normalize SSH activity, and
-                review prioritized brute-force alerts in one place.
-            </p>
+            <h1 id="verdict">Loading authentication activity…</h1>
+            <p class="hero-copy">Overview of the latest 1,000 loaded events and alerts. Counts and chart reflect loaded data, not necessarily all records.</p>
         </div>
 
         <form id="upload-form" class="upload-panel"{% if user.role.value != "admin" %} hidden{% endif %}>
@@ -60,6 +59,11 @@
         </form>
     </section>
 
+    <section class="chart-box" aria-labelledby="chart-title">
+        <div class="chart-head"><h2 id="chart-title">Failed logins over time</h2><div class="ranges" aria-label="Chart time range"><button type="button" disabled data-range="1h" aria-pressed="false">1h</button><button type="button" disabled data-range="6h" aria-pressed="false">6h</button><button type="button" disabled data-range="24h" aria-pressed="true">24h</button><button type="button" disabled data-range="7d" aria-pressed="false">7d</button></div></div>
+        <p id="chart-readout" class="readout" aria-live="polite">Loading chart data…</p>
+        <div id="chart-wrap" class="chart-wrap" tabindex="0" role="slider" aria-label="Inspect failed login time buckets" aria-valuemin="1" aria-valuemax="24" aria-valuenow="1" aria-valuetext="Loading chart data…" aria-disabled="true"><svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><g stroke="var(--line)"><line x1="0" y1="50" x2="1000" y2="50"/><line x1="0" y1="100" x2="1000" y2="100"/><line x1="0" y1="150" x2="1000" y2="150"/></g><path id="chart-area" fill="var(--danger)" fill-opacity=".08"/><path id="chart-line" fill="none" stroke="var(--danger)" stroke-width="3"/><line id="chart-cross" y1="0" y2="200" stroke="var(--ink)" stroke-dasharray="4 4" visibility="hidden"/><circle id="chart-dot" r="5" fill="var(--danger)" visibility="hidden"/></svg></div><div class="axis"><span id="chart-start"></span><span id="chart-end"></span></div>
+    </section>
     <section class="metrics" aria-label="Security overview">
         <article class="metric-card">
             <span>Total events</span>
@@ -111,24 +115,8 @@
                 <a id="alerts-json" class="export-link" href="/api/reports/alerts.json">JSON</a>
             </div>
         </div>
-        <div class="table-shell">
-            <table>
-                <thead>
-                <tr>
-                    <th scope="col">Severity</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Finding</th>
-                    <th scope="col">Source IP</th>
-                    <th scope="col">Attempts</th>
-                    <th scope="col">Targeted users</th>
-                    <th scope="col">First seen</th>
-                    <th scope="col">Action</th>
-                </tr>
-                </thead>
-                <tbody id="alerts-table"></tbody>
-            </table>
-            <p id="alerts-empty" class="empty-state">No alerts match the selected filter.</p>
-        </div>
+        <div id="alerts-table" class="findings-list"></div>
+        <p id="alerts-empty" class="empty-state">No alerts match the selected filter.</p>
     </section>
 
     <section class="data-section">

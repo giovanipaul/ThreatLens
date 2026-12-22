@@ -5,20 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Read-only ThreatLens sample preview">
     <title>Sample preview | ThreatLens</title>
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("threatlens-theme") || "light"; } catch (_) { document.documentElement.dataset.theme = "light"; }</script>
+    <script src="{{ url_for('static', path='/theme.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
     <script src="{{ url_for('static', path='/demo.js') }}" defer></script>
 </head>
 <body>
 <header class="site-header">
-    <a class="brand" href="/demo"><span class="brand-mark">TL</span><span><strong>ThreatLens</strong><small>Security event intelligence</small></span></a>
+    <a class="brand" href="/demo"><span class="brand-mark" aria-hidden="true"></span><span><strong>ThreatLens</strong></span></a>
     <a class="account-link" href="/login">Administrator sign in</a>
+    <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false">Theme</button>
 </header>
 <main>
     <section class="hero">
         <div>
             <p class="eyebrow">Read-only sample preview</p>
-            <h1>Investigate suspicious SSH activity.</h1>
-            <p class="hero-copy">Explore fixed example data from the included sample log. This preview is isolated from the live database: it cannot import logs, modify alerts, access accounts, or call AI. Sign in to use the full application.</p>
+            <h1>6 failed logins. One brute-force alert.</h1>
+            <p class="hero-copy">Explore fixed example data from the included sample log. This read-only preview is isolated from the live database and cannot import logs, modify alerts, access accounts, or call AI.</p>
         </div>
     </section>
     <section class="metrics" aria-label="Sample security overview">
@@ -29,8 +32,7 @@
     </section>
     <section class="data-section">
         <div class="section-heading"><div><p class="eyebrow">Prioritized findings</p><h2>Detection alert</h2></div></div>
-        <p>Medium · Possible SSH brute-force attack</p>
-        <p>Five failed attempts from <code>203.0.113.10</code> targeted admin, deploy, and root within five minutes.</p>
+        <article class="finding"><div class="finding-row"><span class="finding-number">01</span><div><h3>Possible SSH brute-force attack</h3><p class="finding-meta">203.0.113.10 · admin, deploy, root</p><div class="chips"><span class="chip severity">Medium</span><span class="chip">rule: brute_force</span></div><p>Five failed attempts within five minutes.</p></div><div class="finding-count">5 <small>attempts</small></div></div></article>
     </section>
     <section class="data-section">
         <div class="section-heading"><div><p class="eyebrow">Normalized telemetry</p><h2>Sample authentication events</h2></div>

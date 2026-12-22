@@ -4,12 +4,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Account | ThreatLens</title>
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("threatlens-theme") || "light"; } catch (_) { document.documentElement.dataset.theme = "light"; }</script>
+    <script src="{{ url_for('static', path='/theme.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
     <script src="{{ url_for('static', path='/account.js') }}" defer></script>
 </head>
 <body data-role="{{ user.role.value }}">
 <header class="site-header">
-    <a class="brand" href="/"><span class="brand-mark">TL</span><strong>ThreatLens</strong></a>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><strong>ThreatLens</strong></a>
     <div class="account-controls">
         <span>{{ user.username }} · {{ user.role.value }}</span>
         <a class="account-link" href="/">Dashboard</a>
@@ -18,6 +20,7 @@
             <button class="logout-button" type="submit">Sign out</button>
         </form>
     </div>
+    <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false">Theme</button>
 </header>
 <main class="account-page">
     <section class="data-section account-section">
