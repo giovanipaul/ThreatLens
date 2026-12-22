@@ -1,0 +1,17 @@
+title: SSH Failed Password Authentication
+id: a4aa6cf7-fc26-47d8-84eb-6d7c750b1f76
+status: experimental
+description: Selects SSH password authentication events for ThreatLens correlations.
+author: Giovani Paul
+date: '2026-12-22'
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|contains: Failed password
+  condition: selection
+level: informational
+tags:
+- attack.credential-access
+- attack.t1110

@@ -1,0 +1,30 @@
+title: SSH Brute Force - Repeated Failures From One Source
+id: 0e6516ae-2df6-4392-bda8-e1d007439cdb
+status: experimental
+description: 'Detects 5 or more failed SSH password authentications from a single
+  source IP within 5 minutes. Sigma export of the ThreatLens BruteForceDetector default
+  rule. ThreatLens raises severity to high at twice the threshold (10 failures); this
+  export uses medium.
+
+  '
+references:
+- https://attack.mitre.org/techniques/T1110/001/
+author: Giovani Paul
+date: 2026-12-22
+correlation:
+  type: event_count
+  rules:
+  - a4aa6cf7-fc26-47d8-84eb-6d7c750b1f76
+  group-by:
+  - src_ip
+  timespan: 5m
+  condition:
+    gte: 5
+falsepositives:
+- Legitimate users repeatedly mistyping credentials
+- Misconfigured automation or monitoring using stale credentials
+level: medium
+tags:
+- attack.credential-access
+- attack.t1110
+- attack.t1110.001
