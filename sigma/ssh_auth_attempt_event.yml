@@ -1,0 +1,19 @@
+title: SSH Password Authentication Attempt
+id: be5c723c-55c4-4d5e-bad8-92d259fffd23
+status: experimental
+description: Selects SSH password authentication events for ThreatLens correlations.
+author: Giovani Paul
+date: '2026-12-22'
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|contains:
+    - Failed password
+    - Accepted password
+  condition: selection
+level: informational
+tags:
+- attack.credential-access
+- attack.t1110

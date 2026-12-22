@@ -103,6 +103,22 @@ responsibilities separate so that each layer remains independently testable.
 Thresholds and time windows are defined in the detection modules and can be
 adjusted through validated environment settings without changing code.
 
+### Sigma + MITRE ATT&CK mapping pack
+
+Each rule also ships as a Sigma-style YAML export in [`sigma/`](sigma/),
+mapped to MITRE ATT&CK (Credential Access): brute force →
+[T1110.001](https://attack.mitre.org/techniques/T1110/001/) Password
+Guessing, password spray →
+[T1110.003](https://attack.mitre.org/techniques/T1110/003/) Password
+Spraying, distributed authentication →
+[T1110.004](https://attack.mitre.org/techniques/T1110/004/) Credential
+Stuffing, and suspicious success →
+[T1110](https://attack.mitre.org/techniques/T1110/) Brute Force as
+precursor context only (not a Valid Accounts claim). Correlation
+thresholds and timespans mirror the detector defaults and are kept in
+sync by tests; see [`sigma/README.md`](sigma/README.md) for fit quality
+(full vs. partial), field-mapping assumptions, and limitations.
+
 ## Configuration
 
 ### Optional AI alert explanations
@@ -327,6 +343,7 @@ ThreatLens/
 │   ├── storage/      # SQLAlchemy records and repository
 │   └── templates/    # Jinja2 dashboard
 ├── sample_data/      # Safe demonstration log
+├── sigma/            # Sigma + MITRE ATT&CK rule exports
 ├── tests/            # Unit, API, detection, and persistence tests
 ├── Dockerfile
 ├── alembic.ini

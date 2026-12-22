@@ -1,0 +1,27 @@
+title: SSH Success After Repeated Failures From One Source
+id: b94ad301-790f-4348-ad48-26f68a529130
+status: experimental
+description: Detects a successful SSH password authentication after a failed password
+  authentication from the same source IP within 10 minutes. ThreatLens requires at
+  least 3 failures before success; this temporal approximation may alert on fewer
+  failures. It can miss detector alerts involving non-password authentication events.
+  Mapped to T1110 as precursor context only; success does not prove compromise and
+  is not a Valid Accounts (T1078) detection.
+references:
+- https://attack.mitre.org/techniques/T1110/
+author: Giovani Paul
+date: 2026-12-22
+correlation:
+  type: temporal_ordered
+  rules:
+  - a4aa6cf7-fc26-47d8-84eb-6d7c750b1f76
+  - 6880160c-f87b-4012-8b31-7a87e4a4a839
+  group-by:
+  - src_ip
+  timespan: 10m
+falsepositives:
+- Legitimate user who mistyped their password several times before succeeding
+level: high
+tags:
+- attack.credential-access
+- attack.t1110

@@ -1,0 +1,17 @@
+title: SSH Successful Password Authentication
+id: 6880160c-f87b-4012-8b31-7a87e4a4a839
+status: experimental
+description: Selects SSH password authentication events for ThreatLens correlations.
+author: Giovani Paul
+date: '2026-12-22'
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|contains: Accepted password
+  condition: selection
+level: informational
+tags:
+- attack.credential-access
+- attack.t1110
