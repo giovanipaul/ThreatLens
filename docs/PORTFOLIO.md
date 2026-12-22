@@ -36,12 +36,18 @@ independently testable layers:
 
 ## Evidence-backed outcomes
 
-- The November 18, 2026 CI run passed **161 tests** with **98.47%
+- The December 22, 2026 CI run passed **182 tests** (1 skipped) with **98%
   application-code coverage**, above the enforced 95% gate. Tests cover API,
   authentication, detection, persistence, migrations, observability, and
   PostgreSQL integration behavior.
 - Implements **four detection rules** with bounded, environment-validated
   thresholds and time windows.
+- Exports the four rules as a **Sigma rule pack mapped to MITRE ATT&CK**
+  (T1110 family), validated with pySigma; partial-fit mappings are qualified
+  in `sigma/README.md` rather than overstated.
+- Imports **CSV and JSON authentication logs** through the same bounded
+  upload endpoint and detection pipeline as OpenSSH logs, with per-row error
+  reporting.
 - Enforces administrator and analyst roles across dashboard and API operations.
 - Uses salted scrypt password hashes and stores only SHA-256 session-token
   digests in the database.
