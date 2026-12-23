@@ -107,7 +107,9 @@ function renderAlerts(alerts) {
         chips.className = "chips";
         for (const [value, severity] of [[alert.severity, true], [alert.status, false], [`rule: ${alert.alert_type}`, false]]) {
             const chip = document.createElement("span");
-            chip.className = severity ? "chip severity" : "chip";
+            chip.className = severity && ["high", "medium", "low"].includes(value)
+                ? `chip severity ${value}`
+                : severity ? "chip severity" : "chip";
             chip.textContent = value;
             chips.append(chip);
         }

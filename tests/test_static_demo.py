@@ -28,7 +28,7 @@ def test_static_demo_has_portable_assets_and_links() -> None:
     links = PageLinks()
     links.feed(page)
 
-    assert "<h1>6 failed logins. One brute-force alert.</h1>" in page
+    assert '<h1><span class="headline-danger">6 failed</span> logins. One <span class="headline-warning">brute-force alert</span>.</h1>' in page
     assert set(links.assets) == {"assets/styles.css", "assets/theme.js", "assets/demo.js"}
     assert all((ROOT / "docs" / path).is_file() for path in links.assets)
     assert all(not urlsplit(path).scheme and not path.startswith("/") for path in links.assets)
