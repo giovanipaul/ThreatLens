@@ -112,3 +112,32 @@ def test_rejects_invalid_configuration(
     with pytest.raises(ValueError):
         SuspiciousSuccessDetector(failure_threshold=threshold, window=window)
 
+
+
+def test_dense_failures_reset_after_each_success() -> None:
+    detector = SuspiciousSuccessDetector(failure_threshold=3)
+    failures = [make_event(0, AuthenticationResult.FAILURE, username="root")] * 2000
+    successes = [make_event(1, AuthenticationResult.SUCCESS), make_event(3, AuthenticationResult.SUCCESS)]
+    later_failures = [make_event(2, AuthenticationResult.FAILURE, username="guest")] * 2000
+
+    alerts = detector.detect(failures + successes[:1] + later_failures + successes[1:])
+
+    assert len(alerts) == 2
+    assert [(a.event_count, a.started_at, a.ended_at, a.usernames) for a in alerts] == [
+        (2001, failures[0].timestamp, successes[0].timestamp, ["admin", "root"]),
+        (2001, later_failures[0].timestamp, successes[1].timestamp, ["admin", "guest"]),
+    ]
+
+
+def test_window_keeps_edge_and_expires_older_failures_before_success() -> None:
+    detector = SuspiciousSuccessDetector(failure_threshold=2, window=timedelta(minutes=2))
+    old = make_event(0, AuthenticationResult.FAILURE)
+    edge = make_event(1, AuthenticationResult.FAILURE, username="edge")
+    recent = make_event(2, AuthenticationResult.FAILURE, username="recent")
+    success = make_event(3, AuthenticationResult.SUCCESS)
+
+    alert = detector.detect([old, edge, recent, success])[0]
+
+    assert (alert.event_count, alert.started_at, alert.ended_at, alert.usernames) == (
+        3, edge.timestamp, success.timestamp, ["admin", "edge", "recent"]
+    )

@@ -45,18 +45,17 @@ class BruteForceDetector:
         failures: list[SecurityEvent],
     ) -> list[SecurityEvent]:
         ordered = sorted(failures, key=lambda event: event.timestamp)
-        largest: list[SecurityEvent] = []
+        best_left = best_right = 0
         left = 0
 
         for right, current_event in enumerate(ordered):
             while current_event.timestamp - ordered[left].timestamp > self.window:
                 left += 1
 
-            current_window = ordered[left : right + 1]
-            if len(current_window) > len(largest):
-                largest = current_window
+            if right + 1 - left > best_right - best_left:
+                best_left, best_right = left, right + 1
 
-        return largest
+        return ordered[best_left:best_right]
 
     def _create_alert(
         self,

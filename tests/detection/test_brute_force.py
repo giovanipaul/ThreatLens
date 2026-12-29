@@ -103,3 +103,17 @@ def test_rejects_invalid_configuration(
     with pytest.raises(ValueError):
         BruteForceDetector(failure_threshold=threshold, window=window)
 
+
+
+def test_dense_window_and_earliest_tie() -> None:
+    detector = BruteForceDetector(window=timedelta(minutes=2))
+    first = [make_event(0)] * 2000 + [make_event(2, username="edge")]
+    later = [make_event(5, username="later")] * 2001
+
+    alerts = detector.detect(first + later)
+
+    assert len(alerts) == 1
+    assert (alerts[0].event_count, alerts[0].started_at, alerts[0].ended_at, alerts[0].usernames) == (
+        2001, first[0].timestamp, first[-1].timestamp, ["edge", "root"]
+    )
+    assert detector._largest_suspicious_window([]) == []

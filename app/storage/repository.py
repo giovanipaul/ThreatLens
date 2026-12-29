@@ -3,7 +3,7 @@ from collections.abc import Iterable
 from datetime import timedelta
 from hashlib import sha256
 
-from sqlalchemy import Engine, delete, or_, select, text
+from sqlalchemy import Engine, delete, insert, or_, select, text
 from sqlalchemy.orm import sessionmaker
 
 from app.auth import (
@@ -257,24 +257,42 @@ class ThreatRepository:
             ]
 
     def save_events(self, events: Iterable[SecurityEvent]) -> int:
-        records = [self._event_to_record(event) for event in events]
-        if not records:
+        rows = [
+            {
+                "fingerprint": sha256(event.raw_message.encode()).hexdigest(),
+                "timestamp": event.timestamp,
+                "hostname": event.hostname,
+                "service": event.service,
+                "result": event.result.value,
+                "username": event.username,
+                "source_ip": str(event.source_ip),
+                "source_port": event.source_port,
+                "protocol": event.protocol,
+                "invalid_user": event.invalid_user,
+                "raw_message": event.raw_message,
+            }
+            for event in events
+        ]
+        if not rows:
             return 0
 
-        fingerprints = [record.fingerprint for record in records]
+        fingerprints = [row["fingerprint"] for row in rows]
         with self.sessions.begin() as session:
-            existing = set(
-                session.scalars(
-                    select(EventRecord.fingerprint).where(
-                        EventRecord.fingerprint.in_(fingerprints)
+            existing = set()
+            for offset in range(0, len(fingerprints), 5000):
+                existing.update(
+                    session.scalars(
+                        select(EventRecord.fingerprint).where(
+                            EventRecord.fingerprint.in_(
+                                fingerprints[offset : offset + 5000]
+                            )
+                        )
                     )
                 )
-            )
-            new_records = [
-                record for record in records if record.fingerprint not in existing
-            ]
-            session.add_all(new_records)
-            return len(new_records)
+            new_rows = [row for row in rows if row["fingerprint"] not in existing]
+            if new_rows:
+                session.execute(insert(EventRecord.__table__), new_rows)
+            return len(new_rows)
 
     def save_alerts(self, alerts: Iterable[SecurityAlert]) -> int:
         return len(self.save_new_alerts(alerts))

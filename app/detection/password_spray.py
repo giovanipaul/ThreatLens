@@ -49,7 +49,7 @@ class PasswordSprayDetector:
     ) -> list[SecurityEvent]:
         ordered = sorted(failures, key=lambda event: event.timestamp)
         username_counts: Counter[str] = Counter()
-        best: list[SecurityEvent] = []
+        best_left = best_right = 0
         best_unique_count = 0
         left = 0
 
@@ -63,15 +63,15 @@ class PasswordSprayDetector:
                     del username_counts[expired_username]
                 left += 1
 
-            candidate = ordered[left : right + 1]
             unique_count = len(username_counts)
             if unique_count > best_unique_count or (
-                unique_count == best_unique_count and len(candidate) > len(best)
+                unique_count == best_unique_count
+                and right + 1 - left > best_right - best_left
             ):
-                best = candidate
+                best_left, best_right = left, right + 1
                 best_unique_count = unique_count
 
-        return best
+        return ordered[best_left:best_right]
 
     def _create_alert(
         self,
