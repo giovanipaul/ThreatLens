@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import timedelta
 from ipaddress import IPv4Address, IPv6Address
 
@@ -41,23 +41,20 @@ class SuspiciousSuccessDetector:
         source_ip: IPv4Address | IPv6Address,
         events: list[SecurityEvent],
     ) -> list[SecurityAlert]:
-        failures: list[SecurityEvent] = []
+        failures: deque[SecurityEvent] = deque()
         alerts = []
 
         for event in sorted(events, key=lambda item: item.timestamp):
-            failures = [
-                failure
-                for failure in failures
-                if event.timestamp - failure.timestamp <= self.window
-            ]
+            while failures and event.timestamp - failures[0].timestamp > self.window:
+                failures.popleft()
 
             if event.result == AuthenticationResult.FAILURE:
                 failures.append(event)
                 continue
 
             if len(failures) >= self.failure_threshold:
-                alerts.append(self._create_alert(source_ip, failures, event))
-                failures = []
+                alerts.append(self._create_alert(source_ip, list(failures), event))
+                failures.clear()
 
         return alerts
 

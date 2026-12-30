@@ -112,3 +112,18 @@ def test_rejects_invalid_configuration(
     with pytest.raises(ValueError):
         PasswordSprayDetector(username_threshold=threshold, window=window)
 
+
+
+def test_dense_window_prefers_longer_then_earliest_tie() -> None:
+    detector = PasswordSprayDetector(username_threshold=2, window=timedelta(minutes=2))
+    first = [make_event(0, "a"), make_event(0, "b")]
+    longer = [make_event(5, "a")] * 2000 + [make_event(7, "b")]
+    tied = [make_event(10, "c")] * 2000 + [make_event(12, "d")]
+
+    alerts = detector.detect(first + longer + tied)
+
+    assert len(alerts) == 1
+    assert (alerts[0].event_count, alerts[0].started_at, alerts[0].ended_at, alerts[0].usernames) == (
+        2001, longer[0].timestamp, longer[-1].timestamp, ["a", "b"]
+    )
+    assert detector._most_diverse_window([]) == []

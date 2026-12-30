@@ -230,3 +230,57 @@ def test_rejects_invalid_query_limit(
 ) -> None:
     with pytest.raises(ValueError):
         repository.list_events(limit=limit)
+
+
+def test_saves_mixed_batch_and_preserves_fields(repository: ThreatRepository) -> None:
+    from datetime import timedelta, timezone
+
+    existing = make_event()
+    new = make_event(1).model_copy(update={
+        "timestamp": datetime(2026, 7, 23, 23, 1, 2, 123456, tzinfo=timezone(timedelta(hours=2))),
+        "hostname": "other-host", "service": "ssh", "username": "alice",
+        "source_port": 1234, "protocol": "publickey", "invalid_user": True,
+    })
+    assert repository.save_events([existing]) == 1
+    assert repository.save_events([]) == 0
+    assert repository.save_events([existing, new]) == 1
+    assert repository.list_events() == [new, existing]
+    assert repository.list_events()[0].timestamp == new.timestamp.astimezone(UTC)
+
+
+def test_duplicate_fingerprints_in_one_batch_raise_and_roll_back(repository: ThreatRepository) -> None:
+    from sqlalchemy.exc import IntegrityError
+
+    event = make_event()
+    with pytest.raises(IntegrityError):
+        repository.save_events([event, event])
+    assert repository.list_events() == []
+
+
+def test_core_insert_matches_orm_storage(repository: ThreatRepository) -> None:
+    from datetime import timedelta, timezone
+
+    from sqlalchemy import text
+
+    event = make_event().model_copy(update={
+        "timestamp": datetime(2026, 7, 23, 23, 0, 2, 123456, tzinfo=timezone(timedelta(hours=2))),
+        "invalid_user": True,
+    })
+    with repository.sessions.begin() as session:
+        session.add(repository._event_to_record(event))
+    assert repository.save_events([event.model_copy(update={"raw_message": "different"})]) == 1
+
+    with repository.engine.connect() as connection:
+        rows = connection.execute(text(
+            "SELECT timestamp, hostname, service, result, username, source_ip, "
+            "source_port, protocol, invalid_user FROM security_events ORDER BY id"
+        )).all()
+    assert rows[0] == rows[1]
+
+
+def test_saves_batch_larger_than_lookup_chunk(repository: ThreatRepository) -> None:
+    event = make_event()
+    events = [event.model_copy(update={"raw_message": f"event-{i}"}) for i in range(5001)]
+    assert repository.save_events([events[-1]]) == 1
+    assert repository.save_events(events) == 5000
+    assert repository.save_events(events) == 0
